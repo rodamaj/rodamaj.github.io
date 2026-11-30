@@ -26,6 +26,7 @@ export type EditorialEntry = {
   status?: LocalizedText
   technologies?: string[]
   links?: ContentLink[]
+  publicationNote?: LocalizedText
   provisional?: boolean
 }
 

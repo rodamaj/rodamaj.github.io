@@ -39,6 +39,10 @@ const { text } = useLocalizedText()
               >{{ text(link.label) }}</a
             >
           </template>
+          <template v-if="entry.publicationNote">
+            <span aria-hidden="true"> · </span>
+            <span>{{ text(entry.publicationNote) }}</span>
+          </template>
         </p>
       </article>
     </li>

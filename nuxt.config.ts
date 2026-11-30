@@ -54,7 +54,7 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'Personal website of Josué Amador-Rojas, software engineer and computer science student.',
+            'Personal website of Josué Amador-Rojas, software engineer and computer scientist.',
         },
         { name: 'format-detection', content: 'telephone=no' },
         { name: 'theme-color', content: '#fafafa' },

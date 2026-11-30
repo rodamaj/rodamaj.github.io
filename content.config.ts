@@ -28,6 +28,7 @@ const editorialSchema = z.object({
       })
     )
     .optional(),
+  publicationNote: localizedText.optional(),
   provisional: z.boolean().optional(),
 })
 
