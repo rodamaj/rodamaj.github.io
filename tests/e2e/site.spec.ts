@@ -14,193 +14,33 @@ const waitForHydration = (page: Page) =>
   page.locator('.app[data-hydrated="true"]').waitFor()
 
 test.describe('critical site flows', () => {
-  test('moves the same alias letters continuously into the title', async ({
-    page,
-  }) => {
-    await page.goto('/')
-    const title = page.getByRole('heading', {
-      name: 'Josué Amador-Rojas',
-      exact: true,
-    })
-    await expect(title).toHaveClass(/is-ready/)
-    const base = title.locator('.identity-base')
-    await expect(base).toHaveCount(7)
-    const setTime = async (time: number) => {
-      await title.evaluate((element, currentTime) => {
-        for (const animation of element.getAnimations({ subtree: true })) {
-          animation.pause()
-          animation.currentTime = currentTime
-        }
-      }, time)
-    }
-    await setTime(0)
-    const before = await title.boundingBox()
-    const getWord = () =>
-      base.evaluateAll((letters) =>
-        letters
-          .map((el) => ({
-            text: el.textContent?.toLowerCase(),
-            x: el.getBoundingClientRect().left,
-          }))
-          .sort((a, b) => a.x - b.x)
-          .map((letter) => letter.text)
-          .join('')
-      )
-    expect(await getWord()).toBe('rodamaj')
-    const handles = await base.elementHandles()
-    await setTime(1800)
-    expect(await getWord()).toBe('jamador')
-    await expect(title.locator('.identity-animation')).toHaveCSS(
-      'transform',
-      'matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1)'
-    )
-    for (const face of await base.locator('.identity-face').all()) {
-      expect(
-        await face.evaluate(
-          (el) => new DOMMatrix(getComputedStyle(el).transform).m11
-        )
-      ).toBeCloseTo(1)
-    }
-    await setTime(3200)
-    expect(await getWord()).toBe('jamador')
-    for (const face of await base.locator('.identity-face').all()) {
-      expect(
-        await face.evaluate(
-          (el) => new DOMMatrix(getComputedStyle(el).transform).m11
-        )
-      ).toBeCloseTo(-1)
-    }
-    const firstSurnameLetter = title.locator('.identity-base[data-index="6"]')
-    await setTime(3360)
-    const attached = (await firstSurnameLetter.boundingBox())!.x
-    await setTime(3640)
-    const resisted = (await firstSurnameLetter.boundingBox())!.x
-    await setTime(3920)
-    const released = (await firstSurnameLetter.boundingBox())!.x
-    await setTime(4300)
-    const settled = (await firstSurnameLetter.boundingBox())!.x
-    expect(resisted - attached).toBeGreaterThan(0)
-    expect(resisted - attached).toBeLessThan(1)
-    expect(released).toBeGreaterThan(settled)
-    expect(settled).toBeGreaterThan(resisted)
-    expect(await getWord()).toBe('jamador')
-    const extra = title.locator('.identity-extra[data-index="1"]')
-    await expect(extra).toHaveCSS('opacity', '0')
-    const extraPosition = await extra.boundingBox()
-    await setTime(4660)
-    await expect(extra).toHaveCSS('opacity', '1')
-    await expect(title.locator('.identity-extra[data-index="2"]')).toHaveCSS(
-      'opacity',
-      '0'
-    )
-    await expect(title.locator('.identity-cursor')).toHaveCSS('opacity', '1')
-    await setTime(5100)
-    await expect(title.locator('.identity-extra[data-index="4"]')).toHaveCSS(
-      'opacity',
-      '1'
-    )
-    await expect(title.locator('.identity-extra[data-index="12"]')).toHaveCSS(
-      'opacity',
-      '0'
-    )
-    expect(await extra.boundingBox()).toEqual(extraPosition)
-    expect((await firstSurnameLetter.boundingBox())!.x).toBeCloseTo(settled)
-    await setTime(6100)
-    await expect(extra).toHaveCSS('opacity', '1')
-    expect((await firstSurnameLetter.boundingBox())!.x).toBeCloseTo(settled)
-    for (const handle of handles)
-      expect(await handle.evaluate((el) => el.isConnected)).toBe(true)
-    const glyphs = title.locator('.identity-glyph')
-    await expect(glyphs).toHaveCount(18)
-    const deltas = await title.evaluate((el) => {
-      const final = el.querySelectorAll(
-        '.identity-measure:last-child [data-index]'
-      )
-      return [...el.querySelectorAll('.identity-glyph')].map((glyph, index) =>
-        Math.abs(
-          glyph.getBoundingClientRect().left -
-            final[index]!.getBoundingClientRect().left
-        )
-      )
-    })
-    expect(Math.max(...deltas)).toBeLessThan(1)
-    const given = await title
-      .locator('.identity-glyph[data-index="4"]')
-      .boundingBox()
-    const surname = await title
-      .locator('.identity-glyph[data-index="6"]')
-      .boundingBox()
-    expect(surname!.x - given!.x - given!.width).toBeGreaterThan(3)
-    expect(await title.boundingBox()).toEqual(before)
-    await expect(page.locator('.mirrored-signature')).toHaveCount(0)
-    await setTime(6600)
-    await expect(title).toHaveClass(/is-complete/)
-    await expect(title.locator('.identity-fallback')).toHaveText(
-      'Josué Amador-Rojas'
-    )
-    await expect(title.locator('.identity-animation')).toHaveCount(0)
-  })
-
-  test('shows the full title immediately with reduced motion', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/')
-    const title = page.getByRole('heading', {
-      name: 'Josué Amador-Rojas',
-      exact: true,
-    })
-    await expect(title.locator('.identity-fallback')).toBeVisible()
-    await expect(title.locator('.identity-animation')).toHaveCount(0)
-    await expect(title).toHaveClass(/is-complete/)
-  })
-
-  test('never replays the intro after mobile navigation or preference changes', async ({
+  test('shows the name as static text before and after navigation', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
-    const title = page.locator('.animated-identity')
-    await expect(title).toHaveClass(/is-ready/)
-    // Leave before completion: returning must still show plain text.
+    const title = page.getByRole('heading', {
+      name: 'Josué Amador-Rojas',
+      exact: true,
+    })
+    await expect(title).toBeVisible()
+    await expect(title).toHaveText('Josué Amador-Rojas')
+    expect(
+      await title.evaluate(
+        (element) => element.getAnimations({ subtree: true }).length
+      )
+    ).toBe(0)
+    await waitForHydration(page)
     await page.getByRole('link', { name: /^Ingeniería/ }).click()
     await expect(page).toHaveURL(/\/engineering\/?$/)
     await page.goBack()
-    await expect(page).toHaveURL(/\/$/)
-    await expect(title).toHaveClass(/is-complete/)
-    await expect(title.locator('.identity-animation')).toHaveCount(0)
-    await expect(title.locator('.identity-fallback')).toHaveText(
-      'Josué Amador-Rojas'
-    )
-    await page.getByRole('button', { name: 'Inglés', exact: true }).click()
-    await page.getByRole('button', { name: 'Dark theme', exact: true }).click()
-    await expect(title).toHaveClass(/is-complete/)
-    await expect(title.locator('.identity-animation')).toHaveCount(0)
-    await page.getByRole('link', { name: /^Engineering/ }).click()
-    await expect(page).toHaveURL(/\/engineering\/?$/)
-    await page.goBack()
-    await expect(page).toHaveURL(/\/$/)
-    await expect(title).toHaveClass(/is-complete/)
-    await expect(title.locator('.identity-animation')).toHaveCount(0)
-    await page.reload()
-    await expect(title).toHaveClass(/is-ready/)
-  })
-
-  test('does not start an intro when home mounts after the initial page', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/thoughts')
-    await waitForHydration(page)
-    await expect(page.locator('.animated-identity')).toHaveCount(0)
-    await page.locator('.page-index-link').click()
-    await expect(page).toHaveURL(/\/$/)
-    const title = page.locator('.animated-identity')
-    await expect(title).toHaveClass(/is-complete/)
-    await expect(title.locator('.identity-animation')).toHaveCount(0)
-    await expect(title.locator('.identity-fallback')).toHaveText(
-      'Josué Amador-Rojas'
-    )
+    await expect(title).toBeVisible()
+    await expect(title).toHaveText('Josué Amador-Rojas')
+    expect(
+      await title.evaluate(
+        (element) => element.getAnimations({ subtree: true }).length
+      )
+    ).toBe(0)
   })
 
   test('renders every main route without client errors', async ({ page }) => {
